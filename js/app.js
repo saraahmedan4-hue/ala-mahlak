@@ -11,10 +11,14 @@
     reports: clone(D.reports), altRoutes: D.altRoutesToday, mergeShown: false,
     modes: { map: true, sound: false, vib: true },
     u: { mode: 'search', dest: null, i: 0, q: '', rated: false },
-    timers: [], open: {}
+    timers: [], open: {},
+    need: ['no_stairs'], plan: null // ✦ احتياج المستخدم وخطة وكيل التخطيط (لين)
   };
   const t = (k, v) => { let s = I[S.lang][k] ?? I.ar[k] ?? k; if (v) for (const n in v) s = s.split('{' + n + '}').join(v[n]); return s; };
   const L = (o) => (o && (o[S.lang] || o.ar)) || '';
+  /* ✦ الوكلاء الحقيقيين (js/agents.js · لين). يردون بالعربي، فبالإنجليزي تظل النصوص الجاهزة */
+  const AG = () => (window.Agents && S.lang === 'ar' ? window.Agents : null);
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icon = (id, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
   const place = (id) => D.places.find((p) => p.id === id);
   const spark = (txt, cls = '') => `<div class="ai ${cls}">${icon('i-spark', 'ic ai-ic')}<span>${txt}</span></div>`;
@@ -278,12 +282,19 @@
   /* ✦ لحظة التفكير: 3 مسارات، اثنين يبهتون ويبقى الأوثق */
   function thinkAnimation(r) {
     clearTimers();
+    const pid = S.u.dest; // ✦ وكيل التخطيط يشتغل بنفس الوقت مع الرسم
+    const P = AG() ? AG().planner.plan({ place_id: pid, need: S.need }).catch(() => null) : null;
     const off = (k) => r.pts.map((p, i) => (i === 0 || i === r.pts.length - 1 ? p : [p[0] + k * 0.006 * Math.sin(i), p[1] - k * 0.008 * Math.cos(i * 1.3)]));
     const c1 = userMap.route(off(1), 'cand', 700), c2 = userMap.route(off(-1), 'cand', 700), c3 = userMap.route(r.pts, 'cand', 700);
     const done = () => {
       [c1, c2].forEach((c) => c.classList.add('fade')); c3.classList.add('chosen');
       const a = $('#aiLine'); if (a) a.innerHTML = spark(`${t('chose')} ${L(r.why)}`, 'done');
       const s = $('#stats'); if (s) s.hidden = false;
+      if (P) P.then((res) => {
+        if (!res || S.u.mode !== 'place' || S.u.dest !== pid) return;
+        S.plan = res; const el = $('#aiLine');
+        if (el) el.innerHTML = spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p><button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`;
+      });
     };
     if (reduce()) done(); else later(done, 1500);
   }
@@ -296,8 +307,30 @@
     S.fwd = forward; S.u.i = i; renderUser(true); focusTitle();
     if (!forward) return;
     if (s.vib) buzz(s.vib);
-    if (s.k === 'alert') { S.altRoutes += 4; addReport(clone(D.demoFault), true); } // ✦ النظام رصد العطل وحوّل 4 رحلات
+    if (s.k === 'alert') { S.altRoutes += 4; addReport(clone(D.demoFault), true); companionAlert(); } // ✦ النظام رصد العطل وحوّل 4 رحلات
     say(s.k);
+  }
+  /* ✦ الرفيق يقرر بنفسه وقت العطل، ويكتب الرسالة والسبب */
+  function companionAlert() {
+    if (!AG()) return;
+    const dest = S.u.dest;
+    AG().companion.decide({ place_id: dest, need: S.need, step: t('s_ride'),
+      event: { type: 'elevator_out', option_id: dest + '_main', text: L(D.demoFault.title) } }).then((res) => {
+      const st = tripSteps(dest)[S.u.i];
+      if (!res || S.u.mode !== 'trip' || S.u.dest !== dest || !st || st.k !== 'alert') return;
+      const el = $('#panel .instruction.calm'); if (el) typeInto(el, res.message, 0);
+      const tr = $('#panel .trace');
+      if (tr && res.reason) tr.insertAdjacentHTML('beforeend', `<li style="--i:3">${icon('i-spark', 'ic ai-ic')}<span>${esc(res.reason)}</span></li>`);
+      if (tr && !$('#panel [data-u="agentlog"]')) tr.insertAdjacentHTML('afterend', `<button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`);
+    }).catch(() => {});
+  }
+  /* ✦ سجل القرارات: مين قرر وش وليش */
+  function openAgentLog() {
+    const items = AG() ? AG().log.items.slice(-12).reverse() : [];
+    const src = { llm: 'agSrc_llm', rules: 'agSrc_rules', guard: 'agSrc_guard', system: 'agSrc_system' };
+    openSheet(`<h2 id="sheetTitle">${t('agLogTitle')}</h2>
+      ${items.length ? `<ul class="ag-log">${items.map((l) => `<li><div class="ag-log-head"><b>${esc(l.from)} ← ${esc(l.to)}</b><span class="chip ${l.source === 'llm' ? 'ok' : l.source === 'guard' ? 'warn' : 'muted'}">${t(src[l.source] || 'agSrc_system')}</span><span class="muted">${l.time.slice(0, 5)}</span></div><p>${esc(l.text)}</p></li>`).join('')}</ul>` : `<p class="muted">${t('agLogEmpty')}</p>`}
+      <button class="btn btn-primary" data-close type="button">${t('ok')}</button>`);
   }
   function startTrip() {
     Object.assign(S.u, { mode: 'trip', i: 0, rated: false }); S.meAt = null;
@@ -331,6 +364,7 @@
     else if (a === 'start') startTrip();
     else if (a === 'help') openSheet(`<h2 id="sheetTitle">${t('help')}</h2><p>${t('helpText')}</p><button class="btn btn-primary" data-close type="button">${t('ok')}</button>`);
     else if (a === 'settings') openSettings();
+    else if (a === 'agentlog') openAgentLog();
     else if (a === 'vibinfo') openVib();
     else if (a === 'next') goStep(S.u.i + 1, true);
     else if (a === 'yes') { // ✦ تأكيد من الميدان: البلاغ يصير مؤكد ويقوى
@@ -381,6 +415,25 @@
   $('#sheet').addEventListener('click', (e) => {
     const ty = e.target.closest('[data-rtype]');
     if (ty) { S.rep.type = ty.dataset.rtype; $('#sheet').querySelectorAll('[data-rtype]').forEach((b) => b.setAttribute('aria-pressed', b === ty)); $('#sheet [data-send]').disabled = false; return; }
+    if (e.target.closest('[data-send-final]') && S.rep && S.rep.card) { // ✦ بعد مراجعة بطاقة وكيل البلاغات
+      const c = S.rep.card;
+      addReport({ place: c.place, issue: c.issue, severity: c.severity, authority: c.authority, note: c.note, title: c.title });
+      S.rep = null; closeSheet(); if (S.u.mode !== 'trip') renderUser(true); return;
+    }
+    if (e.target.closest('[data-send]') && S.rep && S.rep.note && AG() && !S.rep.busy) { // ✦ وكيل البلاغات يرتّب الكلام أول
+      const rep = S.rep, btn = e.target.closest('[data-send]'); rep.busy = true; btn.disabled = true; btn.textContent = t('agDrafting');
+      AG().reports.draft({ place_id: rep.place, text: rep.note, hint: rep.type }).then((c) => {
+        if (S.rep !== rep) return; rep.card = c;
+        $('#sheetBody').innerHTML = `<h2 id="sheetTitle">${t('agReview')}</h2>
+          <div class="chips"><span class="chip warn">${icon(issueIc[c.issue])}${t('issue_' + c.issue)}</span><span class="chip muted">${t('agSev_' + c.severity)}</span>${c.removed_personal ? `<span class="chip ok">${t('agRemoved')}</span>` : ''}</div>
+          <p class="instruction">${esc(c.title.ar)}</p><p class="sub">${esc(c.note)}</p>
+          <p class="sub">${t('authority')}: <b>${L(D.authorities[c.authority])}</b> · ${L(place(c.place).name)}</p>
+          ${spark(t('permNote'))}
+          <div class="sheet-actions"><button class="btn btn-primary" data-send-final type="button">${t('send')}</button><button class="btn btn-ghost" data-close type="button">${t('cancel')}</button></div>`;
+        const f = $('#sheet [data-send-final]'); if (f) f.focus();
+      }).catch(() => { rep.busy = false; btn.disabled = false; btn.textContent = t('send'); });
+      return;
+    }
     if (e.target.closest('[data-send]') && S.rep && (S.rep.type || S.rep.note)) {
       const k = S.rep.type || 'other', note = S.rep.note;
       addReport({ place: S.rep.place, issue: k, severity: k === 'elevator' || k === 'ramp' ? 'high' : 'medium', authority: REP_AUTH[k], note,
@@ -507,6 +560,17 @@
     addReport(rep, opts = {}) { const r = addReport(rep, opts.silent !== false, opts.remote); refresh(); return r; },
     refresh,
     onChange(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }
+  });
+
+  /* ✦ ربط حي (لين): بلاغ عطل مصعد جديد على وجهة الرحلة، من أي جوال أو من الهيئة، يحوّل المستخدم فوراً */
+  listeners.push(({ type, report }) => {
+    const u = S.u;
+    if (type !== 'add' || u.mode !== 'trip' || !report || report.place !== u.dest || report.issue !== 'elevator') return;
+    const ai = tripSteps(u.dest).findIndex((x) => x.k === 'alert');
+    if (ai > u.i) {
+      AG() && AG().log.add('الرفيق', 'وكيل التخطيط', 'وصل بلاغ عطل جديد على الوجهة، حوّلت للبديل اللي جهزته قبل الرحلة.', 'system');
+      goStep(ai, true);
+    }
   });
 
   /* ===== الربط اللحظي (js/realtime.js) ===== */

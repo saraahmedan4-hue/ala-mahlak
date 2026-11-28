@@ -56,6 +56,7 @@ window.I18N = {
     say_obstacle: 'المِصْعَد معطّل الحين. لقيت مدخل ثاني فيه مِصْعَد شغّال، يزيد أربع دقايق بس.',
     say_detour: 'اللفّة يسار عند نهاية الرصيف، والمِصْعَد على اليمين.', say_exit: 'الطلوع بالمِصْعَد، والمدخل قدّام.',
     say_perm: 'أرفع بلاغ عن المِصْعَد؟ ما راح أرسل إلا الموقع ونوع العطل.', say_arrive: 'وصلت بالسلامة. كيف كانت رحلتك؟',
+    agLogBtn: '✦ وش قرر الوكلاء؟', agLogTitle: 'سجل القرارات', agLogEmpty: 'ما فيه قرارات للحين.', agSrc_llm: 'النموذج قرر', agSrc_rules: 'قواعد احتياطية', agSrc_guard: 'الحماية صحّحت', agSrc_system: 'النظام', agDrafting: 'وكيل البلاغات يرتّب البلاغ…', agReview: 'البلاغ جاهز للمراجعة', agRemoved: 'انشالت بيانات شخصية', agSev_high: 'يوقف الرحلة', agSev_medium: 'يأخر الرحلة',
     report: 'بلّغ', reportTitle: 'بلّغ عن مشكلة', reportType: 'وش المشكلة؟', reportWhere: 'وين؟', send: 'أرسل', cancel: 'إلغاء'
   },
   en: {
@@ -110,6 +111,7 @@ window.I18N = {
     notePh: 'Write what happened (optional)',
     say_ride: "Take the train from platform 2. I'll tell you before your stop.", say_obstacle: 'The elevator is out of service right now. I found you another entrance with a working elevator, only 4 minutes more.',
     say_perm: "Report the elevator? I'll only send the location and the fault type.", say_arrive: 'You arrived safely. How was your trip?',
+    agLogBtn: '✦ What did the agents decide?', agLogTitle: 'Decision log', agLogEmpty: 'No decisions yet.', agSrc_llm: 'Model decided', agSrc_rules: 'Fallback rules', agSrc_guard: 'Guard corrected', agSrc_system: 'System', agDrafting: 'Drafting the report…', agReview: 'Report ready to review', agRemoved: 'Personal data removed', agSev_high: 'Stops the trip', agSev_medium: 'Delays the trip',
     report: 'Report', reportTitle: 'Report a problem', reportType: "What's the problem?", reportWhere: 'Where?', send: 'Send', cancel: 'Cancel'
   }
 };
