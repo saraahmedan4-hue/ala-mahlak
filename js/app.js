@@ -565,7 +565,9 @@
   /* ✦ ربط حي (لين): بلاغ عطل مصعد جديد على وجهة الرحلة، من أي جوال أو من الهيئة، يحوّل المستخدم فوراً */
   listeners.push(({ type, report }) => {
     const u = S.u;
-    if (type !== 'add' || u.mode !== 'trip' || !report || report.place !== u.dest || report.issue !== 'elevator') return;
+    // بلاغ جديد، أو بلاغ اندمج مع بلاغ قبله، أو الهيئة أكدته
+    const trigger = type === 'add' || type === 'merge' || (type === 'status' && report && report.status === 'confirmed');
+    if (!trigger || u.mode !== 'trip' || !report || report.place !== u.dest || report.issue !== 'elevator') return;
     const ai = tripSteps(u.dest).findIndex((x) => x.k === 'alert');
     if (ai > u.i) {
       AG() && AG().log.add('الرفيق', 'وكيل التخطيط', 'وصل بلاغ عطل جديد على الوجهة، حوّلت للبديل اللي جهزته قبل الرحلة.', 'system');
