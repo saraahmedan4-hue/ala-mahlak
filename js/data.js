@@ -69,7 +69,7 @@ window.SEED = {
   },
 
   authorities: {
-    metro: { ar: 'تشغيل المترو', en: 'Metro operations' },
+    metro: { ar: 'غرفة تحكم المحطة', en: 'Station control room' },
     sidewalk: { ar: 'البلدية (الأرصفة)', en: 'Municipality (sidewalks)' },
     building: { ar: 'إدارة المبنى', en: 'Building management' }
   },

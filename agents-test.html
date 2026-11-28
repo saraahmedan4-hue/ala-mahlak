@@ -206,7 +206,7 @@
   $('plan-go').addEventListener('click', plan);
 
   const ISSUE_AR = { elevator: 'مصعد', ramp: 'منحدر', door: 'مدخل', other: 'شي ثاني' };
-  const AUTH_AR = { metro: 'تشغيل المترو', sidewalk: 'البلدية (الأرصفة)', building: 'إدارة المبنى' };
+  const AUTH_AR = { metro: 'غرفة تحكم المحطة', sidewalk: 'البلدية (الأرصفة)', building: 'إدارة المبنى' };
   async function draftReport() {
     A.CONFIG.proxyUrl = $('proxy').value.trim(); A.CONFIG.anonKey = $('anon').value.trim();
     $('rep-go').disabled = true; $('rep-card').className = 'empty'; $('rep-card').textContent = 'وكيل البلاغات يكتب…';
