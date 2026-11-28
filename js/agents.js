@@ -75,7 +75,7 @@
 المخرج:
 {"decision":"reroute","target_id":"kafd_west","message":"المصعد الشرقي متوقف. تم تحويل المسار للمدخل الغربي، وفيه مصعد شغال. التأخير 4 دقائق بس.","reason":"المدخل الشرقي معطّل، والغربي شغال وأقرب بديل.","report_needed":true,"log":[{"from":"الرفيق","to":"المستخدم","text":"حوّلت المسار للمدخل الغربي (+4 دقائق)."},{"from":"الرفيق","to":"وكيل البلاغات","text":"عطل مصعد في المدخل الشرقي لمحطة KAFD، جهّز بلاغ للموافقة."}]}`;
 
-  /* ---------- 3) خيارات تجريبية لكل مكان ----------
+  /* ---------- 3) خيارات تجريبية لكل مكان (وللوجهات العشر الجديدة كمان) ----------
      تُستخدم لين تضيف أميرة options في data.js بشكلها:
      { id, label: { ar, en }, extra_min, transfers, lifts, status: 'ok' | 'down' }
      كل القيم هنا تجريبية (مو بيانات تشغيل حقيقية). */
@@ -101,6 +101,46 @@
       { id: 'museum_main', label: 'المخرج الرئيسي', extra_min: 0, transfers: 0, lifts: 2, status: 'working' },
       { id: 'museum_west', label: 'المخرج الغربي', extra_min: 3, transfers: 0, lifts: 0, status: 'working' },
       { id: 'museum_east', label: 'المخرج الشرقي', extra_min: 1, transfers: 0, lifts: 0, status: 'down' }
+    ],
+    kauh: [
+      { id: 'kauh_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'kauh_alt', label: 'مدخل الطوارئ', extra_min: 3, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    kfmc: [
+      { id: 'kfmc_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'kfmc_alt', label: 'المدخل الشرقي', extra_min: 4, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    kfnl: [
+      { id: 'kfnl_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'kfnl_alt', label: 'المدخل الجنوبي', extra_min: 2, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    faisaliah: [
+      { id: 'faisaliah_main', label: 'مدخل المول', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'faisaliah_alt', label: 'مدخل البرج', extra_min: 3, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    ksu: [
+      { id: 'ksu_main', label: 'البوابة الرئيسية', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'ksu_alt', label: 'البوابة الشرقية', extra_min: 5, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    nakheel: [
+      { id: 'nakheel_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'nakheel_alt', label: 'مدخل المواقف', extra_min: 3, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    rgallery: [
+      { id: 'rgallery_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'rgallery_alt', label: 'مدخل المواقف', extra_min: 2, transfers: 0, lifts: 1, status: 'working' }
+    ],
+    masmak: [
+      { id: 'masmak_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'masmak_alt', label: 'مدخل الساحة', extra_min: 2, transfers: 0, lifts: 0, status: 'working' }
+    ],
+    murabba: [
+      { id: 'murabba_main', label: 'المدخل الرئيسي', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'murabba_alt', label: 'المدخل الجانبي', extra_min: 2, transfers: 0, lifts: 0, status: 'working' }
+    ],
+    salam: [
+      { id: 'salam_main', label: 'البوابة الرئيسية', extra_min: 0, transfers: 0, lifts: 1, status: 'working' },
+      { id: 'salam_alt', label: 'البوابة الغربية', extra_min: 4, transfers: 0, lifts: 0, status: 'working' }
     ]
   };
 

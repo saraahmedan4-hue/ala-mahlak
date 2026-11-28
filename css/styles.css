@@ -483,3 +483,7 @@ body[data-view="gov"] #home, body[data-view="gov"] #user { display: none; }
 
 /* سبب الموثوقية تحت الدرجة (أميرة) */
 .rc-why { margin: 6px 2px 0; font-size: 14px; color: var(--ink-2); }
+
+/* ✦ أقرب محطة على الخريطة (لين) */
+.st-mk { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); border: 2px solid var(--info); color: var(--info); transform: translate(-50%, -50%); }
+.st-mk .ic { width: 16px; height: 16px; }
