@@ -29,7 +29,7 @@
 
 ## المدخلات
 يوصلك JSON فيه:
-- event: الحدث (type: elevator_out | ramp_blocked | entrance_closed | delay | other، و option_id للمكان المتأثر، و text).
+- event: الحدث (type: elevator_out | ramp_blocked | entrance_closed | delay | other، و option_id للمكان المتأثر، و text). ولو فيه expected_wait فهو الوقت المعتاد لفتح المصعد حسب الهيئة.
 - trip: الوجهة، والخطوة الحالية، و need (احتياج المستخدم: no_stairs، more_time، companion).
 - options: قائمة المداخل والمسارات المتاحة. لكل خيار: id، label، status (working | broken)، extra_min، transfers، lifts.
 
@@ -45,8 +45,9 @@
 6. report_needed = true إذا الحدث عائق مادي، و false غير كذا.
 
 ## أسلوب الرسالة للمستخدم
-- جملة أو جملتين، بحد أقصى 25 كلمة، مطمئنة وواضحة.
+- جملة أو جملتين، بحد أقصى 30 كلمة، مطمئنة وواضحة.
 - إذا decision = "reroute"، اذكر اسم البديل (label) والوقت الإضافي بالدقائق.
+- إذا الحدث elevator_out وفيه expected_wait، اذكره كمعلومة تطمّن (مثل: «فتح المصعد عادةً ياخذ 5 إلى 10 دقائق»)، والقرار يظل التحويل للبديل. لا تقترح الانتظار، ولا تسأل المستخدم يختار.
 - صيغة محايدة تماماً: بدون فعل أمر مذكر أو مؤنث (لا «انزل» ولا «انزلي»). استخدم صيغ مثل «تم تحويل المسار…» و«الوصول بعد…».
 - بدون إيموجي، وبدون تفاصيل طبية، وبدون اعتذار طويل.
 - اكتب اسم المدخل (label) في message و log، ولا تكتب الـ id أبداً.
@@ -104,6 +105,7 @@
   };
 
   const PHYSICAL = ['elevator_out', 'ramp_blocked', 'entrance_closed'];
+  const ELEVATOR_WAIT = '5 إلى 10 دقائق'; // معلومة من الهيئة الملكية (اجتماع 28 نوفمبر)
   const DECISIONS = ['reroute', 'continue', 'ask_help'];
   const PROBLEM = {
     elevator_out: 'المصعد متوقف',
@@ -205,12 +207,13 @@
       if (working.length) {
         const best = pickBest(working, needs);
         const delay = best.extra_min > 0 ? 'والتأخير ' + minutes(best.extra_min) + (best.extra_min <= 4 ? ' بس.' : '.') : 'وبدون تأخير.';
+        const waitInfo = ev.type === 'elevator_out' && ev.expected_wait ? ' فتح المصعد عادةً ياخذ ' + ev.expected_wait + '، فتم' : ' تم';
         const reason = needs.includes('more_time') && best.transfers === 0
           ? 'اخترت ' + best.label + ' لأن ما فيه تحويلات، وهذا أريح.'
           : best.label + ' شغال وأقل تأخير.';
         return {
           decision: 'reroute', target_id: best.id,
-          message: problem + '. تم تحويل المسار إلى ' + best.label + '، ' + delay,
+          message: problem + '.' + waitInfo + ' تحويل المسار إلى ' + best.label + '، ' + delay,
           reason: reason, report_needed: true,
           log: [
             { from: 'الرفيق', to: 'المستخدم', text: 'حوّلت المسار إلى ' + best.label + (best.extra_min ? ' (+' + minutes(best.extra_min) + ').' : '.') },
@@ -298,7 +301,9 @@
     const clean = {
       decision: reply.decision,
       target_id: reply.decision === 'reroute' ? reply.target_id : null,
-      message: reply.message.trim(),
+      // معلومة الهيئة لازم تطلع: لو النموذج نساها نضيفها
+      message: input.event.expected_wait && reply.decision === 'reroute' && !/5/.test(reply.message)
+        ? reply.message.trim() + ' (فتح المصعد عادةً ياخذ ' + input.event.expected_wait + ')' : reply.message.trim(),
       reason: typeof reply.reason === 'string' && reply.reason.trim() ? reply.reason.trim() : rules.reason,
       report_needed: PHYSICAL.includes(input.event.type),  // القاعدة هي اللي تقرر هذي
       log: Array.isArray(reply.log) && reply.log.length
@@ -322,6 +327,8 @@
     const options = clone(req.options || getOptions(req.place_id));
     const ev = Object.assign({ type: 'other', option_id: null, text: '' }, req.event || {});
     const KNOWN = PHYSICAL.concat(['delay', 'other', 'emergency']);
+    // معلومة من الهيئة: فتح المصعد المتوقف ياخذ عادةً 5 إلى 10 دقائق (غرفة التحكم ترسل مدير المحطة)
+    if (ev.type === 'elevator_out' && !ev.expected_wait) ev.expected_wait = ELEVATOR_WAIT;
     if (EMERGENCY.test(String(ev.text)) || EMERGENCY.test(String(ev.type))) ev.type = 'emergency';
     if (!KNOWN.includes(ev.type)) ev.type = 'other';
     // عائق على مكان مو في خطة الرحلة ما يغيّر المسار، والنص الحر ما يوصل للنموذج عشان ما يكرر أسماء مخترعة
@@ -393,7 +400,7 @@ JSON فيه: place (معرّف المكان)، place_name، text (كلام ال�
 ## القواعد
 1. issue واحد من: elevator (مصعد) | ramp (منحدر أو رصيف أو شي سادّ الطريق) | door (مدخل أو بوابة أو باب) | other (أي شي ثاني).
 2. severity: "high" إذا العائق يوقف الرحلة (ما يقدر يكمل)، و "medium" إذا يأخرها بس.
-3. authority واحد من: metro (تشغيل المترو: مصاعد المحطات وأبوابها) | sidewalk (البلدية: الأرصفة والمنحدرات والسيارات الواقفة) | building (إدارة المبنى: داخل الجامعة أو المول أو المتحف).
+3. authority واحد من: metro (غرفة تحكم المحطة: مصاعد المحطات وأبوابها) | sidewalk (البلدية: الأرصفة والمنحدرات والسيارات الواقفة) | building (إدارة المبنى: داخل الجامعة أو المول أو المتحف).
 4. title_ar: عنوان قصير (بحد أقصى 6 كلمات) يوصف المشكلة، بدون اسم المكان. و title_en ترجمته.
 5. note: إعادة صياغة مختصرة ومحايدة لكلام المستخدم (جملة أو جملتين)، تحتفظ بالتفاصيل المفيدة للإصلاح (مثل: أي بوابة، أي جهة، من متى).
 6. احذف من note أي اسم شخص أو رقم جوال أو إيميل أو رقم لوحة سيارة أو وصف لشكل شخص. لا تضيف معلومة مو موجودة في الكلام.
@@ -520,7 +527,7 @@ JSON فقط بهذا الشكل:
   function reliability(placeId, reports) {
     const p = (window.SEED && window.SEED.places || []).find((x) => x.id === placeId);
     if (!p) return { score: 0, level: 'low', issues: [] };
-    const rs = (reports || currentReports()).filter((r) => r.place === placeId && r.status !== 'forwarded');
+    const rs = (reports || currentReports()).filter((r) => r.place === placeId && r.status !== 'forwarded' && r.status !== 'fixed');
     let s = 0;
     FEATS.forEach((f) => {
       if (p.feats[f] === 'none') { s += 0.6; return; }
@@ -545,6 +552,7 @@ JSON فيه:
 - need: احتياج المستخدم (no_stairs، more_time، companion).
 - safe_options: الخيارات الآمنة بس (القواعد شالت المعطّل). لكل خيار: id، label، extra_min، transfers، lifts.
 - reliability: درجة موثوقية المكان محسوبة مسبقاً (score من 10، و level)، ومعها البلاغات المفتوحة (issues).
+- known_issues: عوائق معروفة قبل الرحلة. إذا فيها شي، اذكره في reason و message (مثل: «اخترت المخرج الغربي لأن فيه بلاغ عن مصعد المخرج الرئيسي»).
 
 ## القواعد
 1. primary_id لازم يكون id من safe_options حرفياً. لا تخترع أي مكان.
@@ -577,12 +585,14 @@ JSON فقط:
       ? (a.transfers - b.transfers) || (a.extra_min - b.extra_min)
       : (a.extra_min - b.extra_min) || (a.transfers - b.transfers));
     const p = sorted[0], b = sorted[1] || null;
-    const why = needs.includes('more_time') && p.transfers === 0 ? 'لأن ما فيه تحويلات، وهذا أريح'
+    const known = (input.known_issues || [])[0];
+    const why = known ? 'لأن ' + known.replace('، وانشال من الخيارات.', '')
+      : needs.includes('more_time') && p.transfers === 0 ? 'لأن ما فيه تحويلات، وهذا أريح'
       : (p.extra_min === 0 ? 'لأنه أقصر طريق آمن' : 'لأنه أقل تأخير بين المسارات الآمنة');
     return {
       primary_id: p.id, backup_id: b ? b.id : null,
       reason: 'اخترت ' + p.label + ' ' + why + '.',
-      message: 'المسار عبر ' + p.label + '، والموثوقية ' + lv + '. ' + (b ? 'فيه بديل جاهز لو صار شي.' : 'ما فيه بديل ثاني، والرفيق يتابع الرحلة.'),
+      message: 'المسار عبر ' + p.label + (known ? ' لأن ' + known.replace('، وانشال من الخيارات.', '') : '') + '، والموثوقية ' + lv + '. ' + (b ? 'فيه بديل جاهز لو صار شي.' : 'ما فيه بديل ثاني، والرفيق يتابع الرحلة.'),
       log: [
         { from: 'وكيل التخطيط', to: 'المستخدم', text: 'المسار عبر ' + p.label + ' (الموثوقية ' + lv + ').' },
         { from: 'وكيل التخطيط', to: 'الرفيق', text: 'سلّمت الخطة: الأساسي ' + p.label + (b ? '، والبديل ' + b.label + ' جاهز بصمت.' : '، وما فيه بديل.') }
@@ -617,18 +627,33 @@ JSON فقط:
   /* الدالة الرئيسية لوكيل التخطيط
      مثال: Agents.planner.plan({ place_id: 'pnu', need: ['no_stairs', 'more_time'] })
      يرجّع: { primary, backup, reliability: {score, level, level_ar}, reason, message, source, options } */
+  // بلاغ مصعد مفتوح على المكان (مو محوّل ولا مُصلح) ← المدخل اللي يعتمد على المصعد يعتبر غير آمن
+  function openElevatorReport(placeId, reports) {
+    return (reports || currentReports()).find((r) => r.place === placeId && r.issue === 'elevator'
+      && r.status !== 'forwarded' && r.status !== 'fixed');
+  }
   async function plannerPlan(req) {
     req = req || {};
     const options = clone(req.options || getOptions(req.place_id));
     const rel = reliability(req.place_id, req.reports);
+    let avoided = null;
+    if (openElevatorReport(req.place_id, req.reports)) {
+      const lift = options.find((o) => o.status === 'working' && o.lifts > 0);
+      const other = options.some((o) => o.status === 'working' && o !== lift);
+      if (lift && other) {
+        lift.status = 'broken'; avoided = lift;
+        AgentLog.add('القواعد', 'وكيل التخطيط', 'فيه بلاغ مفتوح عن مصعد ' + lift.label + '، فما راح نعتمد عليه.', 'rules');
+      }
+    }
     const input = {
       destination: placeName(req.place_id),
       need: req.need || ['no_stairs'],
       safe_options: options.filter((o) => o.status === 'working')
         .map((o) => ({ id: o.id, label: o.label, extra_min: o.extra_min, transfers: o.transfers, lifts: o.lifts })),
-      reliability: { score: rel.score, level: rel.level, issues: rel.issues }
+      reliability: { score: rel.score, level: rel.level, issues: rel.issues },
+      known_issues: avoided ? ['فيه بلاغ مفتوح عن مصعد ' + avoided.label + '، وانشال من الخيارات.'] : []
     };
-    const removed = options.length - input.safe_options.length;
+    const removed = options.length - input.safe_options.length - (avoided ? 1 : 0);
     if (removed) AgentLog.add('القواعد', 'وكيل التخطيط', 'شلت ' + removed + ' من الخيارات لأنها غير آمنة (معطّلة).', 'rules');
 
     const rules = plannerRules(input);
@@ -654,6 +679,8 @@ JSON فقط:
     result.log.forEach((l) => AgentLog.add(l.from, l.to, relabel(l.text, options), source));
 
     return {
+      place_id: req.place_id,
+      avoided: avoided ? avoided.id : null,
       primary: options.find((o) => o.id === result.primary_id) || null,
       backup: options.find((o) => o.id === result.backup_id) || null,
       reliability: { score: rel.score, level: rel.level, level_ar: LEVEL_AR[rel.level] },
