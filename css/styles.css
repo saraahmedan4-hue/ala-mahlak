@@ -480,3 +480,6 @@ body[data-view="gov"] #home, body[data-view="gov"] #user { display: none; }
 .ag-log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
 .ag-log p { margin: 0; }
 .ag-why { margin-top: 6px; }
+
+/* سبب الموثوقية تحت الدرجة (أميرة) */
+.rc-why { margin: 6px 2px 0; font-size: 14px; color: var(--ink-2); }
