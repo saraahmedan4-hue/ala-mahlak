@@ -18,6 +18,9 @@
   const L = (o) => (o && (o[S.lang] || o.ar)) || '';
   /* ✦ الوكلاء الحقيقيين (js/agents.js · لين). يردون بالعربي، فبالإنجليزي تظل النصوص الجاهزة */
   const AG = () => (window.Agents && S.lang === 'ar' ? window.Agents : null);
+  /* ✦ (لين) أقرب محطة للوجهات اللي ما لها مسار مرسوم */
+  const nearSt = (p) => { const n = p.nearestStation, st = n && (D.stations || []).find((x) => x.id === n.id); return st ? { st, m: n.distance_m } : null; };
+  const fmtDist = (m) => (m < 1000 ? t('distM', { n: m }) : t('distKm', { n: (m / 1000).toFixed(1) }));
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icon = (id, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
   const place = (id) => D.places.find((p) => p.id === id);
@@ -148,6 +151,19 @@
           ${levelChip(p.id)}${featRow(p.id)}${icon('i-chev', 'ic dest-chev flip')}</button></li>`).join('') || `<li class="muted">${t('noResults')}</li>`}</ul>`;
     }
     const p = place(u.dest), r = D.routes[u.dest];
+    if (u.mode === 'place' && !r) { // ✦ (لين) وجهة بدون مسار مرسوم: الجاهزية + أقرب محطة + رأي وكيل التخطيط
+      const ns = nearSt(p);
+      return `${topRow(true)}
+        <h1 class="p-title">${L(p.name)}</h1>
+        <div class="place-sub">${L(p.kind)} ${levelChip(p.id, true)}</div>
+        <section class="block"><h2>${t('readiness')}</h2><ul class="feat-list">${FEATS.map((f) => { const s = feat(p.id, f); return `<li class="${s}">${icon('i-' + f)}<span>${t('f_' + f)}</span><b>${featMark[s]} ${t('fs_' + s)}</b></li>`; }).join('')}</ul></section>
+        <section class="block"><h2>${t('nearStTitle')}</h2>
+          ${ns ? `<div class="stats"><span>${icon('i-metro')}<b>${L(ns.st.name)}</b></span>${ns.st.line ? `<span>${L(ns.st.line)}</span>` : ''}<span>${icon('i-walk')}${fmtDist(ns.m)}</span></div>` : ''}
+          <div id="aiLine">${spark(t('thinking'), 'thinking')}</div>
+          <p class="sub">${t('tripSoon')}</p>
+        </section>
+        <div class="actions"><button class="btn btn-ghost" data-u="help" type="button">${icon('i-help')}${t('help')}</button></div>`;
+    }
     if (u.mode === 'place') {
       return `${topRow(true)}
         <h1 class="p-title">${L(p.name)}</h1>
@@ -241,6 +257,17 @@
       return;
     }
     const p = place(u.dest), r = D.routes[u.dest];
+    if (u.mode === 'place' && !r) { // ✦ (لين) الوجهة + أقرب محطة، ووكيل التخطيط يكتب رأيه
+      const ns = nearSt(p);
+      userMap.setMarkers([destMk(p, true), homeMk(), ...(ns ? [{ lat: ns.st.lat, lng: ns.st.lng, cls: 'stop st-near', html: `<span class="st-mk">${icon('i-metro')}</span>` }] : [])]);
+      userMap.fitLatLng([[p.lat, p.lng], ...(ns ? [[ns.st.lat, ns.st.lng]] : [[D.origin.lat, D.origin.lng]])], 700, 3);
+      clearTimers(); const pid = p.id;
+      const done = (res) => { const a = $('#aiLine'); if (!a || S.u.mode !== 'place' || S.u.dest !== pid) return;
+        a.innerHTML = res ? spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p><button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`
+          : spark(t('levelWhy'), 'done'); if (res) S.plan = res; };
+      if (AG()) AG().planner.plan({ place_id: pid, need: S.need }).then(done).catch(() => done(null)); else later(() => done(null), 600);
+      return;
+    }
     if (u.mode === 'place') {
       userMap.setMarkers([destMk(p, true), homeMk()]);
       userMap.fitLatLng(r.pts, 700, 3);
