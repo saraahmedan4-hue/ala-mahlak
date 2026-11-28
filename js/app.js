@@ -23,7 +23,7 @@
   const place = (id) => D.places.find((p) => p.id === id);
   const spark = (txt, cls = '') => `<div class="ai ${cls}">${icon('i-spark', 'ic ai-ic')}<span>${txt}</span></div>`;
 
-  const done = (r) => done(r) || r.status === 'fixed'; // ما ينقص الموثوقية (أميرة)
+  const done = (r) => r.status === 'forwarded' || r.status === 'fixed'; // ما ينقص الموثوقية (أميرة)
   /* ===== الموثوقية: قواعد واضحة ===== */
   function penalty(r) {
     const high = r.severity === 'high'; let p = 0;
