@@ -216,8 +216,10 @@
     ];
     if (r.demo) { // رحلة العرض: العطل يصير وهي في القطار
       const n = r.pts.length;
-      return base.slice(0, 4).concat([
-        { k: 'alert', stage: 3, f: fracAt(r.pts, n - 3), vib: 'blocked', zoom: 'end', rer: true },
+      // ✦ (لين) لو وكيل التخطيط تجنّب المصعد قبل الرحلة (بلاغ معروف)، ما فيه «تعطّل الحين»: الرحلة على البديل من البداية
+      const known = S.plan && S.plan.place_id === dest && S.plan.avoided;
+      return base.slice(0, 4).concat(known ? [] : [
+        { k: 'alert', stage: 3, f: fracAt(r.pts, n - 3), vib: 'blocked', zoom: 'end', rer: true }], [
         { k: 'alight', stage: 3, ic: 'i-alight', f: al, vib: 'next', zoom: 'near', rer: true },
         { k: 'detour2', stage: 3, ic: 'i-turn-right', alt: true, vib: 'right', zoom: 'near', rer: true },
         { k: 'confirm', stage: 4, alt: true, zoom: 'near', rer: true },
