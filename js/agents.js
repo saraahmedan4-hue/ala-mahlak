@@ -520,7 +520,7 @@ JSON فقط بهذا الشكل:
   function reliability(placeId, reports) {
     const p = (window.SEED && window.SEED.places || []).find((x) => x.id === placeId);
     if (!p) return { score: 0, level: 'low', issues: [] };
-    const rs = (reports || currentReports()).filter((r) => r.place === placeId && r.status !== 'forwarded');
+    const rs = (reports || currentReports()).filter((r) => r.place === placeId && r.status !== 'forwarded' && r.status !== 'fixed');
     let s = 0;
     FEATS.forEach((f) => {
       if (p.feats[f] === 'none') { s += 0.6; return; }

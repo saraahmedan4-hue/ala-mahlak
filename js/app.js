@@ -23,6 +23,7 @@
   const place = (id) => D.places.find((p) => p.id === id);
   const spark = (txt, cls = '') => `<div class="ai ${cls}">${icon('i-spark', 'ic ai-ic')}<span>${txt}</span></div>`;
 
+  const done = (r) => done(r) || r.status === 'fixed'; // ما ينقص الموثوقية (أميرة)
   /* ===== الموثوقية: قواعد واضحة ===== */
   function penalty(r) {
     const high = r.severity === 'high'; let p = 0;
@@ -38,10 +39,10 @@
     let s = 0; const all = skipId ? S.reports.filter((r) => r.id !== skipId) : S.reports;
     FEATS.forEach((f) => {
       if (place(pid).feats[f] === 'none') { s += 0.6; return; }
-      const rs = all.filter((r) => r.place === pid && issueFeat[r.issue] === f && r.status !== 'forwarded');
+      const rs = all.filter((r) => r.place === pid && issueFeat[r.issue] === f && !done(r));
       s += !rs.length ? 2 : rs.some((r) => r.status === 'confirmed') ? 0 : 1;
     });
-    all.forEach((r) => { if (r.place !== pid || r.status === 'forwarded') return; s -= Math.max(0, (r.merged || 1) - 1) * 0.3; if (!issueFeat[r.issue]) s -= 0.5; });
+    all.forEach((r) => { if (r.place !== pid || done(r)) return; s -= Math.max(0, (r.merged || 1) - 1) * 0.3; if (!issueFeat[r.issue]) s -= 0.5; });
     s -= Math.min(0.5, place(pid).faults90 * 0.1);
     return Math.max(0, Math.min(10, Math.round(s * 10) / 10));
   }
@@ -52,7 +53,7 @@
   const issueFeat = { elevator: 'elevator', ramp: 'ramp', door: 'entrance' };
   function feat(pid, f) {
     const base = place(pid).feats[f]; if (base === 'none') return 'none';
-    return S.reports.some((r) => r.place === pid && issueFeat[r.issue] === f && r.status !== 'forwarded') ? 'down' : base;
+    return S.reports.some((r) => r.place === pid && issueFeat[r.issue] === f && !done(r)) ? 'down' : base;
   }
   const featMark = { ok: '✓', down: '✕', none: '–' };
 
@@ -345,7 +346,7 @@
   /* أي بلاغ جديد: لو نفس المكان ونفس العطل موجود، يندمج معه */
   function addReport(rep, silent, remote) {
     if (!silent && !remote && window.RT && !RT.allow()) { toast(t('tooMany')); return; } // حد البلاغات (أميرة)
-    const ex = rep.issue !== 'other' && S.reports.find((r) => r.place === rep.place && r.issue === rep.issue && r.status !== 'forwarded');
+    const ex = rep.issue !== 'other' && S.reports.find((r) => r.place === rep.place && r.issue === rep.issue && !done(r));
     let out;
     if (ex) { ex.merged = (ex.merged || 1) + 1; ex.time = stamp(); ex.fresh = true; if (rep.note) ex.note = rep.note; if (ex.severity === 'medium') ex.severity = 'high'; S.lastUp = ex.place; out = ex; }
     else { out = Object.assign({ merged: 1, checks: ['presence'], status: 'pending' }, rep, { id: rep.id || (window.RT ? RT.id() : 'u' + (S.reports.length + 1)), time: stamp(), fresh: true }); S.reports.push(out); }
@@ -368,7 +369,7 @@
     else if (a === 'vibinfo') openVib();
     else if (a === 'next') goStep(S.u.i + 1, true);
     else if (a === 'yes') { // ✦ تأكيد من الميدان: البلاغ يصير مؤكد ويقوى
-      const f = S.reports.find((r) => r.demo && r.status !== 'forwarded');
+      const f = S.reports.find((r) => r.demo && !done(r));
       if (f) { f.merged = Math.max(2, f.merged || 1); f.fresh = true; f.confirmedByRider = true; if (!f.checks.includes('presence')) f.checks.unshift('presence'); window.RT && RT.save(f); }
       toast(t('thanksConfirm')); goStep(S.u.i + 1, true);
     }
@@ -444,7 +445,7 @@
   });
 
   /* ===== واجهة الهيئة ===== */
-  const stChip = { confirmed: ['ok', 'i-check'], pending: ['muted', 'i-clock'], temporary: ['warn', 'i-hourglass'], forwarded: ['info', 'i-arrow'] };
+  const stChip = { confirmed: ['ok', 'i-check'], pending: ['muted', 'i-clock'], temporary: ['warn', 'i-hourglass'], forwarded: ['info', 'i-arrow'], fixed: ['ok', 'i-check'] };
   const issueIc = { elevator: 'i-elevator', ramp: 'i-ramp', door: 'i-door', other: 'i-more' };
   /* ✦ قوة البلاغ: تكبر بدون أرقام */
   function strengthChip(r) {
@@ -462,7 +463,7 @@
     if (demo) lines.push(t(demo.confirmedByRider ? 'aiDemoOk' : 'aiDemo'));
     else if (live) lines.push(t('aiNew', { p: L(place(live.place).name) }));
     if (S.lastUp) lines.push(t('aiUp', { p: L(place(S.lastUp).name) }));
-    const metroLifts = new Set(S.reports.filter((r) => r.issue === 'elevator' && r.authority === 'metro' && r.status !== 'forwarded').map((r) => r.place));
+    const metroLifts = new Set(S.reports.filter((r) => r.issue === 'elevator' && r.authority === 'metro' && !done(r)).map((r) => r.place));
     if (metroLifts.size >= 2) lines.push(t('aiPattern'));
     lines.push(t('aiTop', { i: t('is_' + top), p: L(worst.name) }));
     return lines.slice(0, 2);
@@ -475,10 +476,18 @@
       <div class="kpi"><span>${t('kpiWorst')}</span><b class="kpi-place">${L(worst.name)}</b><em>${score(worst.id).toFixed(1)}<small>/10</small></em></div>
       <div class="kpi ai-card">${icon('i-spark', 'ic ai-ic')}<div><span>${t('aiTitle')}</span>${aiSummary().map((l) => `<p>${l}</p>`).join('')}</div></div>`;
   }
+  /* سبب الموثوقية بجملة وحدة (أميرة) */
+  function relWhy(r) {
+    const f = issueFeat[r.issue], what = f ? t('f_' + f) : L(r.title), n = r.merged || 1;
+    if (r.status === 'fixed') return t('why_fixed', { f: what });
+    if (r.status === 'forwarded') return t('why_fwd');
+    const base = t(r.status === 'confirmed' ? 'why_conf' : 'why_pend', { f: what });
+    return n > 1 ? base + ' ' + t('why_rep', { n }) : base;
+  }
   /* بطاقة الهيئة (نفس التصميم لكل البلاغات): المكان + الحالة + الموثوقية + زرين (تأكيد · حوّل) */
   function rowHTML(r, dup) {
     const [tone, ic] = stChip[r.status];
-    const canApprove = r.status === 'pending' || r.status === 'temporary', canForward = r.status !== 'forwarded';
+    const canApprove = r.status === 'pending' || r.status === 'temporary', canForward = !done(r), canFix = r.status === 'confirmed' || r.status === 'forwarded';
     const s = score(r.place), lv = level(s), was = score(r.place, r.id);
     const aiText = r.draft ? L(r.draft) + (r.confirmedByRider ? ' ' + t('riderConfirmed') : '') : '';
     return `<li class="rcard${r.fresh ? ' is-new' : ''}${S.sel === r.id ? ' sel' : ''}${dup ? ' dup' : ''}" data-id="${r.id}" data-place="${r.place}">
@@ -486,10 +495,12 @@
         <div><h3>${L(r.title)}</h3><p>${icon('i-pin')}${L(place(r.place).name)} · ${r.time}</p></div></div>
       <div class="chips">${r.fresh ? `<span class="chip new">${t('newBadge')}</span>` : ''}<span class="chip ${tone}">${icon(ic)}${t('st_' + r.status)}</span>${strengthChip(r)}</div>
       <div class="rc-rel"><span class="rc-score">${s.toFixed(1)}<small>/10</small></span><span class="level ${lv}">${dots(lv)}${t('lvlS_' + lv)}</span>${was !== s ? `<span class="rc-was">${t('wasShort', { n: was.toFixed(1) })}</span>` : ''}</div>
+      <p class="rc-why">${relWhy(r)}</p>
       ${r.note ? `<p class="note-view">«${r.note.replace(/</g, '&lt;')}»</p>` : ''}
       ${aiText ? `<p class="rc-ai">${icon('i-spark')}<span>${aiText}</span></p>` : ''}
       ${r.status === 'temporary' ? `<p class="rc-exp">${t('expires', { h: r.expires })}</p>` : ''}
       ${canApprove || canForward ? `<div class="rc-btns${canApprove ? '' : ' one'}">${canApprove ? `<button class="btn btn-ok" data-act-r="approve" data-id="${r.id}" type="button">${icon('i-check')}${t('approve')}</button>` : ''}${canForward ? `<button class="btn btn-ghost" data-act-r="forward" data-id="${r.id}" type="button">${icon('i-arrow', 'ic flip')}${t('forwardTo', { a: L(D.authorities[r.authority]) })}</button>` : ''}</div>` : ''}
+      ${canFix ? `<div class="rc-btns one"><button class="btn btn-ok" data-act-r="fix" data-id="${r.id}" type="button">${icon('i-check')}${t('fixBtn')}</button></div>` : ''}
     </li>`;
   }
   const FILTERS = { all: () => true, new: (r) => r.fresh || r.status === 'pending' || r.status === 'temporary', confirmed: (r) => r.status === 'confirmed' };
@@ -528,7 +539,7 @@
     const a = e.target.closest('[data-act-r]');
     if (a) {
       const r = S.reports.find((x) => x.id === a.dataset.id); if (!r) return;
-      r.status = a.dataset.actR === 'approve' ? 'confirmed' : 'forwarded'; r.fresh = false;
+      r.status = { approve: 'confirmed', forward: 'forwarded', fix: 'fixed' }[a.dataset.actR]; r.fresh = false;
       window.RT && RT.save(r); // ربط لحظي (أميرة)
       emit('status', r);       // للملفات الثانية (سارة)
       renderGov(false); return;
