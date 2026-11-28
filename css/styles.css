@@ -472,3 +472,11 @@ body[data-view="gov"] #home, body[data-view="gov"] #user { display: none; }
 .btn-primary { background: transparent; color: var(--ai); border: 2px solid rgba(255,138,119,.55); }
 .btn-primary:hover { filter: none; background: var(--ai-bg); }
 [data-theme="light"] .btn-primary { border-color: rgba(179,58,40,.45); }
+
+/* ✦ سجل قرارات الوكلاء (لين) */
+.ag-log { list-style: none; margin: 0 0 16px; padding: 0; max-height: 55vh; overflow: auto; }
+.ag-log li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ag-log li:last-child { border-bottom: 0; }
+.ag-log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ag-log p { margin: 0; }
+.ag-why { margin-top: 6px; }

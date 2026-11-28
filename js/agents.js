@@ -97,8 +97,9 @@
       { id: 'blvd_south', label: 'المدخل الجنوبي', extra_min: 5, transfers: 1, lifts: 2, status: 'working' }
     ],
     museum: [
-      { id: 'museum_main', label: 'المخرج الرئيسي لمحطة المتحف', extra_min: 0, transfers: 0, lifts: 2, status: 'working' },
-      { id: 'museum_side', label: 'المخرج الجانبي لمحطة المتحف', extra_min: 3, transfers: 0, lifts: 1, status: 'working' }
+      { id: 'museum_main', label: 'المخرج الرئيسي', extra_min: 0, transfers: 0, lifts: 2, status: 'working' },
+      { id: 'museum_west', label: 'المخرج الغربي', extra_min: 3, transfers: 0, lifts: 0, status: 'working' },
+      { id: 'museum_east', label: 'المخرج الشرقي', extra_min: 1, transfers: 0, lifts: 0, status: 'down' }
     ]
   };
 
