@@ -266,7 +266,7 @@
       userMap.fitLatLng([[p.lat, p.lng], ...(ns ? [[ns.st.lat, ns.st.lng]] : [[D.origin.lat, D.origin.lng]])], 700, 3);
       clearTimers(); const pid = p.id;
       const done = (res) => { const a = $('#aiLine'); if (!a || S.u.mode !== 'place' || S.u.dest !== pid) return;
-        a.innerHTML = res ? spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p><button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`
+        a.innerHTML = res ? spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p>`
           : spark(t('levelWhy'), 'done'); if (res) S.plan = res; };
       if (AG()) AG().planner.plan({ place_id: pid, need: S.need }).then(done).catch(() => done(null)); else later(() => done(null), 600);
       return;
@@ -326,7 +326,7 @@
       if (P) P.then((res) => {
         if (!res || S.u.mode !== 'place' || S.u.dest !== pid) return;
         S.plan = res; const el = $('#aiLine');
-        if (el) el.innerHTML = spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p><button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`;
+        if (el) el.innerHTML = spark(esc(res.message), 'done') + `<p class="sub ag-why">${esc(res.reason)}</p>`;
       });
     };
     if (reduce()) done(); else later(done, 1500);
@@ -354,7 +354,7 @@
       const el = $('#panel .instruction.calm'); if (el) typeInto(el, res.message, 0);
       const tr = $('#panel .trace');
       if (tr && res.reason) tr.insertAdjacentHTML('beforeend', `<li style="--i:3">${icon('i-spark', 'ic ai-ic')}<span>${esc(res.reason)}</span></li>`);
-      if (tr && !$('#panel [data-u="agentlog"]')) tr.insertAdjacentHTML('afterend', `<button class="link-btn" data-u="agentlog" type="button">${t('agLogBtn')}</button>`);
+      // ✦ (لين) زر «وش قرر الوكلاء؟» انشال من واجهة المستخدم بطلب الفريق. السجل نفسه شغال (window.Agents.log)
     }).catch(() => {});
   }
   /* ✦ سجل القرارات: مين قرر وش وليش */
