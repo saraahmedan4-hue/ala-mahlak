@@ -122,7 +122,14 @@ window.SEED = {
     { id: 'r4', place: 'blvd', issue: 'ramp', severity: 'medium', status: 'temporary', authority: 'sidewalk', time: '10:30', merged: 3, expires: 6,
       title: { ar: 'حاجز صيانة عند المنحدر', en: 'Maintenance barrier at the ramp' }, checks: ['presence', 'behavior'] },
     { id: 'r5', place: 'blvd', issue: 'door', severity: 'medium', status: 'pending', authority: 'building', time: '11:18', merged: 1,
-      title: { ar: 'الباب الآلي ما يفتح', en: "Automatic door won't open" }, checks: ['presence'] }
+      title: { ar: 'الباب الآلي ما يفتح', en: "Automatic door won't open" }, checks: ['presence'] },
+    /* ✦ (لين) بلاغات تجريبية قليلة للوجهات الجديدة */
+    { id: 'r6', place: 'faisaliah', issue: 'elevator', severity: 'medium', status: 'pending', authority: 'building', time: '09:05', merged: 2,
+      title: { ar: 'مصعد مدخل المول يتوقف أحياناً', en: 'Mall entrance elevator stops at times' }, checks: ['presence'] },
+    { id: 'r7', place: 'kfmc', issue: 'ramp', severity: 'high', status: 'confirmed', authority: 'sidewalk', time: '08:40', merged: 3,
+      title: { ar: 'سيارات واقفة على منحدر البوابة الرئيسية', en: 'Cars parked on the main gate ramp' }, checks: ['presence', 'second'] },
+    { id: 'r8', place: 'kfnl', issue: 'elevator', severity: 'high', status: 'fixed', authority: 'building', time: '07:50', merged: 1,
+      title: { ar: 'مصعد المدخل الرئيسي', en: 'Main entrance elevator' }, checks: ['presence', 'log'] }
   ],
 
   /* العطل اللي يرصده النظام وسط رحلة العرض */

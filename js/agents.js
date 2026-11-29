@@ -593,6 +593,7 @@ JSON فيه:
 - safe_options: الخيارات الآمنة بس (القواعد شالت المعطّل). لكل خيار: id، label، extra_min، transfers، lifts.
 - reliability: درجة موثوقية المكان محسوبة مسبقاً (score من 10، و level)، ومعها البلاغات المفتوحة (issues).
 - known_issues: عوائق معروفة قبل الرحلة. إذا فيها شي، اذكره في reason و message (مثل: «اخترت المخرج الغربي لأن فيه بلاغ عن مصعد المخرج الرئيسي»).
+- recently_fixed: أعطال انصلحت. إذا فيها شي، اذكره بجملة قصيرة تطمّن في message (مثل: «مصعد المخرج الرئيسي انصلح، فرجعنا له»).
 
 ## القواعد
 1. primary_id لازم يكون id من safe_options حرفياً. لا تخترع أي مكان.
@@ -626,13 +627,14 @@ JSON فقط:
       : (a.extra_min - b.extra_min) || (a.transfers - b.transfers));
     const p = sorted[0], b = sorted[1] || null;
     const known = (input.known_issues || [])[0];
+    const fixedNote = (input.recently_fixed || []).length ? 'المصعد اللي كان عليه بلاغ انصلح. ' : '';
     const why = known ? 'لأن ' + known.replace('، وانشال من الخيارات.', '')
       : needs.includes('more_time') && p.transfers === 0 ? 'لأن ما فيه تحويلات، وهذا أريح'
       : (p.extra_min === 0 ? 'لأنه أقصر طريق آمن' : 'لأنه أقل تأخير بين المسارات الآمنة');
     return {
       primary_id: p.id, backup_id: b ? b.id : null,
       reason: 'اخترت ' + p.label + ' ' + why + '.',
-      message: 'المسار عبر ' + p.label + (known ? ' لأن ' + known.replace('، وانشال من الخيارات.', '') : '') + '، والموثوقية ' + lv + '. ' + (b ? 'فيه بديل جاهز لو صار شي.' : 'ما فيه بديل ثاني، والرفيق يتابع الرحلة.'),
+      message: fixedNote + 'المسار عبر ' + p.label + (known ? ' لأن ' + known.replace('، وانشال من الخيارات.', '') : '') + '، والموثوقية ' + lv + '. ' + (b ? 'فيه بديل جاهز لو صار شي.' : 'ما فيه بديل ثاني، والرفيق يتابع الرحلة.'),
       log: [
         { from: 'وكيل التخطيط', to: 'المستخدم', text: 'المسار عبر ' + p.label + ' (الموثوقية ' + lv + ').' },
         { from: 'وكيل التخطيط', to: 'الرفيق', text: 'سلّمت الخطة: الأساسي ' + p.label + (b ? '، والبديل ' + b.label + ' جاهز بصمت.' : '، وما فيه بديل.') }
@@ -677,6 +679,8 @@ JSON فقط:
     const options = clone(req.options || getOptions(req.place_id));
     const rel = reliability(req.place_id, req.reports);
     let avoided = null;
+    const fixedLift = !openElevatorReport(req.place_id, req.reports)
+      && (req.reports || currentReports()).some((r) => r.place === req.place_id && r.issue === 'elevator' && r.status === 'fixed');
     if (openElevatorReport(req.place_id, req.reports)) {
       const lift = options.find((o) => o.status === 'working' && o.lifts > 0);
       const other = options.some((o) => o.status === 'working' && o !== lift);
@@ -691,7 +695,8 @@ JSON فقط:
       safe_options: options.filter((o) => o.status === 'working')
         .map((o) => ({ id: o.id, label: o.label, extra_min: o.extra_min, transfers: o.transfers, lifts: o.lifts })),
       reliability: { score: rel.score, level: rel.level, issues: rel.issues },
-      known_issues: avoided ? ['فيه بلاغ مفتوح عن مصعد ' + avoided.label + '، وانشال من الخيارات.'] : []
+      known_issues: avoided ? ['فيه بلاغ مفتوح عن مصعد ' + avoided.label + '، وانشال من الخيارات.'] : [],
+      recently_fixed: fixedLift ? ['المصعد اللي كان عليه بلاغ انصلح ورجع يشتغل.'] : []
     };
     const removed = options.length - input.safe_options.length - (avoided ? 1 : 0);
     if (removed) AgentLog.add('القواعد', 'وكيل التخطيط', 'شلت ' + removed + ' من الخيارات لأنها غير آمنة (معطّلة).', 'rules');
