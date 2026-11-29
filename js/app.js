@@ -519,7 +519,9 @@
     if (r.status === 'fixed') return t('why_fixed', { f: what });
     if (r.status === 'forwarded') return t('why_fwd');
     const base = t(r.status === 'confirmed' ? 'why_conf' : 'why_pend', { f: what });
-    return n > 1 ? base + ' ' + t('why_rep', { n }) : base;
+    /* ✦ (لين) صياغة العدد: مرتين · 3 مرات · 11 مرة */
+    const x = S.lang === 'ar' ? (n === 2 ? 'مرتين' : n <= 10 ? n + ' مرات' : n + ' مرة') : n + ' times';
+    return n > 1 ? base + ' ' + t('why_rep', { x }) : base;
   }
   /* بطاقة الهيئة (نفس التصميم لكل البلاغات): المكان + الحالة + الموثوقية + زرين (تأكيد · حوّل) */
   function rowHTML(r, dup) {
