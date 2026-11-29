@@ -231,7 +231,10 @@
       { k: 'ride', stage: 2, ic: 'i-metro', f: (st + al) / 2, zoom: 'all' },
       { k: 'alight', stage: 2, ic: 'i-alight', f: al, vib: 'next', zoom: 'end' }
     ];
-    if (r.demo) { // رحلة العرض: العطل يصير وهي في القطار
+    // ✦ (لين) بعد «تم الإصلاح»: مصعد المحطة رجع يشتغل وما فيه بلاغ مفتوح، فالرحلة تمشي عادي بدون عطل.
+    // النوع ينحسب مرة وحدة لما تبدأ الرحلة، عشان أي تغيير في البلاغات وسط الرحلة ما يلخبط خطواتها
+    const liftFixed = S.u.mode === 'trip' && S.u.vdest === dest ? S.u.liftFixed : isLiftFixed(dest);
+    if (r.demo && !liftFixed) { // رحلة العرض: العطل يصير وهي في القطار
       const n = r.pts.length;
       // ✦ (لين) لو وكيل التخطيط تجنّب المصعد قبل الرحلة (بلاغ معروف)، ما فيه «تعطّل الحين»: الرحلة على البديل من البداية
       const known = S.plan && S.plan.place_id === dest && S.plan.avoided;
@@ -362,7 +365,12 @@
       ${items.length ? `<ul class="ag-log">${items.map((l) => `<li><div class="ag-log-head"><b>${esc(l.from)} ← ${esc(l.to)}</b><span class="chip ${l.source === 'llm' ? 'ok' : l.source === 'guard' ? 'warn' : 'muted'}">${t(src[l.source] || 'agSrc_system')}</span><span class="muted">${l.time.slice(0, 5)}</span></div><p>${esc(l.text)}</p></li>`).join('')}</ul>` : `<p class="muted">${t('agLogEmpty')}</p>`}
       <button class="btn btn-primary" data-close type="button">${t('ok')}</button>`);
   }
+  function isLiftFixed(dest) {
+    const lift = S.reports.filter((x) => x.place === dest && x.issue === 'elevator');
+    return lift.some((x) => x.status === 'fixed') && !lift.some((x) => x.status !== 'fixed' && x.status !== 'forwarded');
+  }
   function startTrip() {
+    S.u.vdest = S.u.dest; S.u.liftFixed = isLiftFixed(S.u.dest); // ✦ (لين) نثبّت نوع الرحلة
     Object.assign(S.u, { mode: 'trip', i: 0, rated: false }); S.meAt = null;
     goStep(0, true);
   }
@@ -527,7 +535,7 @@
       <p class="rc-why">${relWhy(r)}</p>
       ${r.note ? `<p class="note-view">«${r.note.replace(/</g, '&lt;')}»</p>` : ''}
       ${aiText ? `<p class="rc-ai">${icon('i-spark')}<span>${aiText}</span></p>` : ''}
-      ${r.status === 'temporary' ? `<p class="rc-exp">${t('expires', { h: r.expires })}</p>` : ''}
+      ${r.status === 'temporary' ? `<p class="rc-exp">${t('expires', { h: r.expires || 6 })}</p>` : ''}
       ${canApprove || canForward ? `<div class="rc-btns${canApprove ? '' : ' one'}">${canApprove ? `<button class="btn btn-ok" data-act-r="approve" data-id="${r.id}" type="button">${icon('i-check')}${t('approve')}</button>` : ''}${canForward ? `<button class="btn btn-ghost" data-act-r="forward" data-id="${r.id}" type="button">${icon('i-arrow', 'ic flip')}${t('forwardTo', { a: L(D.authorities[r.authority]) })}</button>` : ''}</div>` : ''}
       ${canFix ? `<div class="rc-btns one"><button class="btn btn-ok" data-act-r="fix" data-id="${r.id}" type="button">${icon('i-check')}${t('fixBtn')}</button></div>` : ''}
     </li>`;
