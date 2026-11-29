@@ -55,22 +55,33 @@
   RT.reset = async function () {
     if (!db) return location.reload();
     const { error } = await db.rpc('reset_demo');
-    if (error) { console.warn('[RT] reset failed', error.message); return; }
+    if (error) { console.warn('[RT] reset failed', error.message); return false; }
     await chan.send({ type: 'broadcast', event: 'reset', payload: {} });
     location.reload();
   };
 
-  /* زر صغير بالطرف: ضغطة طويلة (ثانيتين) تعيد الديمو */
+  /* زر إعادة الديمو: ضغطة طويلة (ثانية ونص). ✦ (لين) أكبر وأوضح، ويعبّي دائرة وانت ضاغط،
+     وما ينلغي لو تحرك الإصبع شوي، ويبيّن ✓ أو ! بعد المحاولة */
   function resetButton() {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = '↺'; b.setAttribute('aria-label', 'Reset demo (long press)');
     b.title = 'اضغط مطولاً لإعادة الديمو';
-    b.style.cssText = 'position:fixed;bottom:6px;left:6px;z-index:9999;width:28px;height:28px;border-radius:50%;border:0;opacity:.25;background:#888;color:#fff;font-size:14px;cursor:pointer;touch-action:none';
-    let timer = null;
-    const down = (e) => { e.preventDefault(); b.style.opacity = '.9'; timer = setTimeout(() => { b.textContent = '…'; RT.reset(); }, 2000); };
-    const up = () => { clearTimeout(timer); b.style.opacity = '.25'; };
+    const base = 'position:fixed;bottom:10px;left:10px;z-index:9999;width:44px;height:44px;border-radius:50%;border:2px solid #888;background:#444;color:#fff;font-size:20px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .2s;';
+    b.style.cssText = base + 'opacity:.45';
+    let timer = null, t0 = 0, raf = 0;
+    const paint = () => { const k = Math.min(1, (Date.now() - t0) / 1500); b.style.background = `conic-gradient(#FF6F59 ${k * 360}deg, #444 0)`; if (k < 1) raf = requestAnimationFrame(paint); };
+    const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); timer = null; b.style.background = '#444'; b.style.opacity = '.45'; };
+    const down = (e) => {
+      e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      b.style.opacity = '1'; t0 = Date.now(); paint();
+      timer = setTimeout(async () => {
+        cancelAnimationFrame(raf); b.textContent = '…';
+        const ok = await RT.reset();
+        if (ok === false) { b.textContent = '!'; b.title = 'ما قدرت أعيد الديمو، جرّب مرة ثانية'; setTimeout(() => { b.textContent = '↺'; stop(); }, 2500); }
+      }, 1500);
+    };
     b.addEventListener('pointerdown', down);
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, up));
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => { if (timer) stop(); }));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
     document.body.appendChild(b);
   }
